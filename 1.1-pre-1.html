@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语课文挖空填空练习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        body {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+            background-color: #f5f7fa;
+            position: relative;
+            padding-top: 70px; /* 悬浮计时预留顶部空间，不遮挡 */
+        }
+        /* 左上角悬浮计时 - 数字清晰，固定不滚动，无遮挡 */
+        .timer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 999;
+            background: #e74c3c;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 0 0 8px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            line-height: 1.2;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .text-input-area {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 25px;
+        }
+        #textContent {
+            width: 100%;
+            height: 150px;
+            border: none;
+            outline: none;
+            resize: none;
+            font-size: 16px;
+            color: #333;
+            padding: 10px;
+            line-height: 1.5;
+        }
+        .text-tip {
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 5px;
+        }
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            align-items: center;
+        }
+        button, select {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        select {
+            border: 1px solid #ddd;
+            color: #333;
+            min-width: 120px;
+        }
+        .exercise-area {
+            line-height: 2.5;
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            min-height: 200px;
+            word-wrap: break-word;
+            white-space: pre-wrap; /* 保留原文换行和空格格式 */
+        }
+        /* 纯旧版填空UI - 无任何多余样式，下划线对齐，输入顺畅 */
+        .blank {
+            display: inline-block;
+            width: 80px;
+            border-bottom: 2px solid #333;
+            margin: 0 5px;
+            vertical-align: baseline;
+        }
+        .blank input {
+            width: 100%;
+            border: none;
+            outline: none;
+            text-align: center;
+            font-size: 18px;
+            color: #2c3e50;
+            padding: 2px 0;
+            background: transparent;
+        }
+        .result-area {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .correct {
+            color: #27ae60;
+        }
+        .wrong {
+            color: #e74c3c;
+        }
+        .answer-key {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        .answer-key h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .answer-list {
+            line-height: 2;
+            color: #666;
+            font-size: 16px;
+        }
+        /* 移动端完美适配 - 所有元素显示正常，填空框不挤 */
+        @media (max-width: 768px) {
+            body {
+                padding-top: 60px;
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+            .timer {
+                font-size: 16px;
+                padding: 8px 15px;
+            }
+            .container {
+                padding: 20px;
+            }
+            .blank {
+                width: 60px;
+            }
+            .blank input {
+                font-size: 16px;
+            }
+            .exercise-area {
+                font-size: 16px;
+                line-height: 2.2;
+                padding: 15px;
+            }
+            .control-bar {
+                gap: 10px;
+            }
+            button, select {
+                padding: 8px 15px;
+                font-size: 14px;
+            }
+            #textContent {
+                height: 120px;
+                font-size: 15px;
+            }
+            h1 {
+                font-size: 22px;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 左上角悬浮计时 - 页面加载即显示00:00，数字永不消失 -->
+    <div class="timer" id="timer">耗时：00:00</div>
+
+    <div class="container">
+        <h1>英语课文挖空填空练习</h1>
+
+        <!-- 文本粘贴区 - 直接粘课文，保留所有格式，数字/标点/换行都正常 -->
+        <div class="text-input-area">
+            <textarea id="textContent" placeholder="直接粘贴英语课文到这里！整词挖空，数字/标点/换行全部正常显示"></textarea>
+            <p class="text-tip">✅ 粘贴后自动激活生成按钮，手机/电脑均可直接使用</p>
+        </div>
+
+        <!-- 挖空比例控制 - 10%-100%全覆盖，适配从填空到全默写 -->
+        <div class="control-bar">
+            <select id="blankRate">
+                <option value="10">挖空10%（少量）</option>
+                <option value="20" selected>挖空20%（适中）</option>
+                <option value="30">挖空30%（较多）</option>
+                <option value="40">挖空40%（密集）</option>
+                <option value="50">挖空50%（半默写）</option>
+                <option value="80">挖空80%（高难度）</option>
+                <option value="100">挖空100%（全默写）</option>
+            </select>
+            <button id="createExercise" disabled>生成挖空练习</button>
+            <button id="checkAnswer" disabled>检查答案</button>
+            <button id="showAnswer" disabled>查看答案</button>
+            <button id="resetBtn">重置</button>
+        </div>
+
+        <!-- 填空练习区 - 整词挖空，旧版UI，所有原文内容正常显示 -->
+        <div class="exercise-area" id="exerciseArea">
+            请将英语课文粘贴到上方文本框，点击「生成挖空练习」开始背诵~
+        </div>
+
+        <!-- 结果展示区 - 显示正确率+总耗时 -->
+        <div class="result-area" id="resultArea"></div>
+
+        <!-- 答案解析区 - 一键填充答案+展示答案列表 -->
+        <div class="answer-key" id="answerKey">
+            <h3>正确答案</h3>
+            <div class="answer-list" id="answerList"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let originalText = "";
+        let wordMap = []; // 存储所有完整单词的位置和内容，用于整词挖空
+        let timerInterval = null;
+        let startTime = 0;
+        let isTiming = false;
+
+        // 获取DOM元素
+        const timer = document.getElementById('timer');
+        const textContent = document.getElementById('textContent');
+        const createExercise = document.getElementById('createExercise');
+        const checkAnswer = document.getElementById('checkAnswer');
+        const showAnswer = document.getElementById('showAnswer');
+        const resetBtn = document.getElementById('resetBtn');
+        const exerciseArea = document.getElementById('exerciseArea');
+        const resultArea = document.getElementById('resultArea');
+        const answerKey = document.getElementById('answerKey');
+        const answerList = document.getElementById('answerList');
+        const blankRate = document.getElementById('blankRate');
+
+        // 时间格式化：秒转 分:秒，始终补0，数字清晰
+        function formatTime(seconds) {
+            const min = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const sec = Math.floor(seconds % 60).toString().padStart(2, '0');
+            return `耗时：${min}:${sec}`;
+        }
+
+        // 开始计时 - 立即更新，无延迟，数字永不消失
+        function startTimer() {
+            if (isTiming) return;
+            startTime = Date.now();
+            isTiming = true;
+            timer.innerText = formatTime(0);
+            timerInterval = setInterval(() => {
+                const duration = (Date.now() - startTime) / 1000;
+                timer.innerText = formatTime(duration);
+            }, 1000);
+        }
+
+        // 停止计时并返回总时长
+        function stopTimer() {
+            if (!isTiming) return formatTime(0);
+            clearInterval(timerInterval);
+            isTiming = false;
+            const totalSeconds = (Date.now() - startTime) / 1000;
+            return formatTime(totalSeconds);
+        }
+
+        // 重置计时 - 恢复为00:00，初始化状态
+        function resetTimer() {
+            stopTimer();
+            timer.innerText = "耗时：00:00";
+            startTime = 0;
+        }
+
+        // 监测文本粘贴，有内容自动激活生成按钮，保留原文所有格式
+        textContent.addEventListener('input', () => {
+            originalText = textContent.value.trim();
+            createExercise.disabled = !originalText;
+            exerciseArea.innerHTML = originalText 
+                ? "文本已粘贴，选择挖空比例，点击生成练习即可！" 
+                : "请将英语课文粘贴到上方文本框，点击「生成挖空练习」开始背诵~";
+        });
+
+        // 核心：生成挖空练习 - 按完整英文单词挖空，不分割字母，保留所有数字/标点/换行
+        createExercise.addEventListener('click', () => {
+            if (!originalText) return;
+            // 重置所有状态
+            resetTimer();
+            startTimer();
+            wordMap = [];
+            exerciseArea.innerHTML = "";
+
+            // 【关键修复】正则匹配所有完整英文单词，同时保留非单词内容（数字/标点/空格/换行）
+            // 匹配规则：纯英文单词（大小写）为一类，其余所有内容（数字/标点/空格/换行）为另一类
+            const reg = /([a-zA-Z]+)|([^a-zA-Z]+)/g;
+            const textParts = originalText.match(reg) || [];
+
+            // 遍历分割后的内容，标记所有完整英文单词，非单词内容直接保留
+            textParts.forEach((part, idx) => {
+                // 判断是否为完整英文单词，是则加入单词映射表
+                if (/^[a-zA-Z]+$/.test(part)) {
+                    wordMap.push({
+                        idx: idx,
+                        word: part.toLowerCase(),
+                        original: part
+                    });
+                }
+            });
+
+            // 计算需要挖空的单词数量，100%则全挖
+            const rate = Number(blankRate.value) / 100;
+            const blankNum = rate === 1 ? wordMap.length : Math.floor(wordMap.length * rate);
+            
+            // 随机选择需要挖空的单词索引，避免重复
+            const randomIndices = [];
+            while (randomIndices.length < blankNum) {
+                const rnd = Math.floor(Math.random() * wordMap.length);
+                if (!randomIndices.includes(rnd)) randomIndices.push(rnd);
+            }
+            const blankSet = new Set(randomIndices);
+
+            // 生成最终的练习内容：选中的单词替换为填空框，其余内容（含数字/标点）原样保留
+            const finalContent = textParts.map((part, idx) => {
+                // 查找当前位置是否为需要挖空的单词
+                const wordItem = wordMap.find(item => item.idx === idx);
+                if (wordItem && blankSet.has(wordMap.indexOf(wordItem))) {
+                    // 生成旧版UI填空框，绑定正确答案
+                    return `<span class="blank"><input type="text" data-answer="${wordItem.word}"></span>`;
+                }
+                // 非单词内容/未选中单词，原样返回
+                return part;
+            }).join('');
+
+            // 渲染练习内容，保留所有换行和空格格式
+            exerciseArea.innerHTML = finalContent;
+            resultArea.innerHTML = "";
+            answerKey.style.display = "none";
+            checkAnswer.disabled = false;
+            showAnswer.disabled = false;
+        });
+
+        // 检查答案 - 即时判分，正确标绿/错误标红，显示正确率+总耗时
+        checkAnswer.addEventListener('click', () => {
+            const totalTime = stopTimer().replace("耗时：", "");
+            const blankInputs = document.querySelectorAll('.blank input');
+            let correctNum = 0, totalNum = blankInputs.length;
+
+            blankInputs.forEach(input => {
+                const userAns = input.value.trim().toLowerCase();
+                const correctAns = input.dataset.answer;
+                if (userAns === correctAns) {
+                    correctNum++;
+                    input.style.color = "#27ae60"; // 正确绿色
+                } else {
+                    input.style.color = "#e74c3c"; // 错误红色
+                }
+            });
+
+            // 计算并展示结果
+            const score = totalNum === 0 ? 100 : Math.floor((correctNum / totalNum) * 100);
+            if (score === 100) {
+                resultArea.className = "result-area correct";
+                resultArea.innerHTML = `满分！正确率100% 🎉<br>总耗时：${totalTime}`;
+            } else {
+                resultArea.className = "result-area wrong";
+                resultArea.innerHTML = `正确率${score}%（对${correctNum}/${totalNum}）<br>总耗时：${totalTime}`;
+            }
+        });
+
+        // 查看答案 - 一键填充所有正确答案，展示答案列表，显示总耗时
+        showAnswer.addEventListener('click', () => {
+            const totalTime = stopTimer().replace("耗时：", "");
+            const blankInputs = document.querySelectorAll('.blank input');
+            // 一键填充正确答案并标绿
+            blankInputs.forEach((input, idx) => {
+                input.value = input.dataset.answer;
+                input.style.color = "#27ae60";
+            });
+            // 生成按顺序的答案列表
+            let answerHtml = "";
+            blankInputs.forEach((input, idx) => {
+                answerHtml += `第${idx+1}空：<b>${input.dataset.answer}</b><br>`;
+            });
+            answerList.innerHTML = answerHtml;
+            answerKey.style.display = "block";
+            resultArea.innerHTML = `<span style="color:#3498db;">总耗时：${totalTime}</span>`;
+        });
+
+        // 重置所有 - 恢复初始状态，清空所有内容，计时归0
+        resetBtn.addEventListener('click', () => {
+            textContent.value = "";
+            originalText = "";
+            wordMap = [];
+            exerciseArea.innerHTML = "请将英语课文粘贴到上方文本框，点击「生成挖空练习」开始背诵~";
+            resultArea.innerHTML = "";
+            answerKey.style.display = "none";
+            createExercise.disabled = true;
+            checkAnswer.disabled = true;
+            showAnswer.disabled = true;
+            resetTimer();
+        });
+
+        // 页面加载初始化，计时默认显示00:00，无任何隐藏
+        window.onload = () => {
+            resetTimer();
+        };
+    </script>
+</body>
+</html>

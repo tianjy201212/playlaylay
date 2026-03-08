@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语课文挖空填空练习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        body {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+            background-color: #f5f7fa;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            background-color: #f0f8ff;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-tip {
+            color: #666;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        button, select {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        select {
+            border: 1px solid #ddd;
+            color: #333;
+        }
+        .exercise-area {
+            line-height: 2.5;
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            min-height: 200px;
+        }
+        .blank {
+            display: inline-block;
+            width: 80px;
+            height: 30px;
+            border-bottom: 2px solid #333;
+            text-align: center;
+            line-height: 30px;
+            margin: 0 5px;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        .blank input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            text-align: center;
+            font-size: 16px;
+        }
+        .result-area {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .correct {
+            color: #27ae60;
+        }
+        .wrong {
+            color: #e74c3c;
+        }
+        .answer-key {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        .answer-key h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .answer-list {
+            line-height: 2;
+            color: #666;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>英语课文挖空填空练习</h1>
+        <!-- 文件上传区域 -->
+        <div class="upload-area" id="uploadArea">
+            <span>点击/拖拽上传文本文件（.txt/.html）</span>
+            <input type="file" id="fileInput" accept=".txt,.html,.docx,.pdf" />
+            <p class="upload-tip">支持TXT/HTML，暂兼容简单DOCX/PDF（纯文本优先）</p>
+        </div>
+
+        <!-- 控制按钮区域 -->
+        <div class="control-bar">
+            <select id="blankRate">
+                <option value="10">挖空10%（少量）</option>
+                <option value="20" selected>挖空20%（适中）</option>
+                <option value="30">挖空30%（较多）</option>
+                <option value="40">挖空40%（密集）</option>
+            </select>
+            <button id="createExercise" disabled>生成挖空练习</button>
+            <button id="checkAnswer" disabled>检查答案</button>
+            <button id="showAnswer" disabled>查看答案</button>
+            <button id="resetBtn">重置</button>
+        </div>
+
+        <!-- 填空练习区域 -->
+        <div class="exercise-area" id="exerciseArea">
+            上传文件后点击「生成挖空练习」，即可开始背诵填空~
+        </div>
+
+        <!-- 结果展示 -->
+        <div class="result-area" id="resultArea"></div>
+
+        <!-- 答案解析区 -->
+        <div class="answer-key" id="answerKey">
+            <h3>正确答案</h3>
+            <div class="answer-list" id="answerList"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let originalText = ""; // 原始文本
+        let blankWords = [];   // 挖空的单词和对应位置
+        let exerciseHtml = ""; // 练习的HTML内容
+
+        // 获取DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const createExercise = document.getElementById('createExercise');
+        const checkAnswer = document.getElementById('checkAnswer');
+        const showAnswer = document.getElementById('showAnswer');
+        const resetBtn = document.getElementById('resetBtn');
+        const exerciseArea = document.getElementById('exerciseArea');
+        const resultArea = document.getElementById('resultArea');
+        const answerKey = document.getElementById('answerKey');
+        const answerList = document.getElementById('answerList');
+        const blankRate = document.getElementById('blankRate');
+
+        // 上传区域点击触发文件选择
+        uploadArea.addEventListener('click', () => fileInput.click());
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '#e8f4fc';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.background = 'white';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = 'white';
+            if (e.dataTransfer.files[0]) {
+                fileInput.files = e.dataTransfer.files;
+                readFile(fileInput.files[0]);
+            }
+        });
+        // 文件选择后读取
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                readFile(e.target.files[0]);
+            }
+        });
+
+        // 读取文件内容
+        function readFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                // 提取纯文本，去除多余空格和换行
+                originalText = e.target.result
+                    .replace(/<[^>]+>/g, "") // 去除HTML标签
+                    .replace(/\s+/g, " ")    // 多个空格替换为一个
+                    .trim();
+                if (originalText) {
+                    exerciseArea.innerHTML = "文件读取成功，选择挖空比例后点击「生成挖空练习」";
+                    createExercise.disabled = false;
+                } else {
+                    exerciseArea.innerHTML = "文件内容为空，请重新上传！";
+                }
+            };
+            // 根据文件类型读取
+            if (file.type.includes('text')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsText(file, 'UTF-8'); // 非文本文件尝试按纯文本读取
+            }
+        }
+
+        // 生成挖空练习
+        createExercise.addEventListener('click', () => {
+            if (!originalText) return;
+            const rate = Number(blankRate.value) / 100;
+            blankWords = [];
+            exerciseHtml = "";
+
+            // 分割文本为「单词/标点/空格」，保留原格式
+            const textParts = originalText.match(/[a-zA-Z]+|[.,!?;:"]|\s+|./g) || [];
+            // 筛选出英文单词，用于挖空
+            const wordIndices = textParts
+                .map((part, idx) => ({ part, idx }))
+                .filter(item => /^[a-zA-Z]+$/.test(item.part) && item.part.length >= 2); // 排除单字母
+
+            // 计算需要挖空的数量
+            const blankNum = Math.floor(wordIndices.length * rate);
+            // 随机选择挖空的单词索引
+            const randomIndices = [...Array(wordIndices.length).keys()]
+                .sort(() => Math.random() - 0.5)
+                .slice(0, blankNum);
+            const blankSet = new Set(randomIndices);
+
+            // 生成带挖空的HTML
+            wordIndices.forEach((item, idx) => {
+                if (blankSet.has(idx)) {
+                    blankWords.push({
+                        idx: item.idx,
+                        word: item.part.toLowerCase()
+                    });
+                    textParts[item.idx] = `<span class="blank"><input type="text" data-answer="${item.part.toLowerCase()}"></span>`;
+                }
+            });
+
+            exerciseHtml = textParts.join("");
+            exerciseArea.innerHTML = exerciseHtml;
+            resultArea.innerHTML = "";
+            answerKey.style.display = "none";
+            checkAnswer.disabled = false;
+            showAnswer.disabled = false;
+        });
+
+        // 检查答案
+        checkAnswer.addEventListener('click', () => {
+            const blankInputs = document.querySelectorAll('.blank input');
+            let correctNum = 0;
+            let totalNum = blankInputs.length;
+
+            blankInputs.forEach(input => {
+                const userAnswer = input.value.trim().toLowerCase();
+                const correctAnswer = input.dataset.answer;
+                if (userAnswer === correctAnswer) {
+                    correctNum++;
+                    input.style.color = "#27ae60";
+                    input.style.borderColor = "#27ae60";
+                } else {
+                    input.style.color = "#e74c3c";
+                    input.style.borderColor = "#e74c3c";
+                }
+            });
+
+            // 展示结果
+            const score = Math.floor((correctNum / totalNum) * 100);
+            if (score === 100) {
+                resultArea.className = "result-area correct";
+                resultArea.innerHTML = `满分！正确率100%，背诵超棒👍`;
+            } else {
+                resultArea.className = "result-area wrong";
+                resultArea.innerHTML = `正确率${score}%（对${correctNum}/${totalNum}），继续加油！`;
+            }
+        });
+
+        // 查看答案
+        showAnswer.addEventListener('click', () => {
+            const blankInputs = document.querySelectorAll('.blank input');
+            // 填充正确答案
+            blankInputs.forEach(input => {
+                input.value = input.dataset.answer;
+                input.style.color = "#27ae60";
+            });
+            // 生成答案列表
+            let answerHtml = "";
+            blankWords.forEach((item, idx) => {
+                answerHtml += `第${idx+1}空：<b>${item.word}</b><br>`;
+            });
+            answerList.innerHTML = answerHtml;
+            answerKey.style.display = "block";
+            resultArea.innerHTML = "";
+        });
+
+        // 重置
+        resetBtn.addEventListener('click', () => {
+            fileInput.value = "";
+            originalText = "";
+            blankWords = [];
+            exerciseHtml = "";
+            exerciseArea.innerHTML = "上传文件后点击「生成挖空练习」，即可开始背诵填空~";
+            resultArea.innerHTML = "";
+            answerKey.style.display = "none";
+            createExercise.disabled = true;
+            checkAnswer.disabled = true;
+            showAnswer.disabled = true;
+        });
+    </script>
+</body>
+</html>
